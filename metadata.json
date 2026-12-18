@@ -8,5 +8,6 @@
   "url": "https://github.com/icedman/search-light",
   "schema-id": "org.gnome.shell.extensions.search-light",
   "gettext-domain": "search-light",
-  "version": 42
+  "version": 1042,
+  "version-name": "42.1"
 }
