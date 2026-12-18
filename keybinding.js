@@ -19,11 +19,18 @@ export const KeyboardShortcuts = class {
 
   disable() {
     this.unlisten();
-    global.display.disconnect(this._eventId);
+    if (this._eventId) {
+      global.display.disconnect(this._eventId);
+      this._eventId = null;
+    }
   }
 
   listenFor(accelerator, callback) {
-    let action = global.display.grab_accelerator(accelerator, 0);
+    // NOTE: without IGNORE_AUTOREPEAT a held key re-fires the accelerator and toggles the window rapidly.
+    let action = global.display.grab_accelerator(
+      accelerator,
+      Meta.KeyBindingFlags.IGNORE_AUTOREPEAT
+    );
     if (action == Meta.KeyBindingAction.NONE) {
       console.log(`Unable to grab accelerator ${accelerator}`);
       return;
@@ -44,9 +51,9 @@ export const KeyboardShortcuts = class {
   unlisten() {
     if (this._grabbers) {
       Object.keys(this._grabbers).forEach((k) => {
-        Main.wm.removeKeybinding(this._grabbers[k].name, Shell.ActionMode.ALL);
-        // what the post in stackoverflow doesn't show is proper clean.. ungrab!
-        global.display.ungrab_accelerator(k);
+        // NOTE: removeKeybinding() only handles GSettings bindings, so reset the allowed mode directly.
+        Main.wm.allowKeybinding(this._grabbers[k].name, Shell.ActionMode.NONE);
+        global.display.ungrab_accelerator(Number(k));
       });
     }
     this._grabbers = {};
