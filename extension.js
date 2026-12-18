@@ -155,6 +155,7 @@ export default class SearchLightExt extends Extension {
       this
     );
 
+    this._uiSignals = {};
     this.mainContainer = new SearchLight();
     this.mainContainer._delegate = this;
     this.container = new St.BoxLayout({
@@ -190,9 +191,9 @@ export default class SearchLightExt extends Extension {
     this._animationSpeed = this._settings.get_double('animation-speed');
 
     Main.overview.connectObject(
-      'overview-showing',
+      'showing',
       this._onOverviewShowing.bind(this),
-      'overview-hidden',
+      'hidden',
       this._onOverviewHidden.bind(this),
       this
     );
@@ -241,6 +242,9 @@ export default class SearchLightExt extends Extension {
     this._cancelRelease();
     this._release_ui();
     this._restoreUnredirect();
+    Main.overview.disconnectObject(this);
+    Shell.AppSystem.get_default().disconnectObject(this);
+    global.display.disconnectObject(this);
 
     this._hiTimer?.shutdown();
     this._loTimer?.shutdown();
@@ -261,7 +265,7 @@ export default class SearchLightExt extends Extension {
     this._settingsKeys.disconnectSettings();
     this._settings = null;
 
-    this._desktopSettings.disconnectObject();
+    this._desktopSettings.disconnectObject(this);
     this._desktopSettings = null;
 
     if (this.accel) {
@@ -1029,7 +1033,7 @@ export default class SearchLightExt extends Extension {
       this._onKeyFocusChanged.bind(this),
       'key-press-event',
       this._onKeyPressed.bind(this),
-      this
+      this._uiSignals
     );
 
     global.display.connectObject(
@@ -1037,15 +1041,13 @@ export default class SearchLightExt extends Extension {
       this._onFocusWindow.bind(this),
       'in-fullscreen-changed',
       this._onFullScreen.bind(this),
-      this
+      this._uiSignals
     );
   }
 
   _remove_events() {
-    global.display.disconnectObject(this);
-    global.stage.disconnectObject(this);
-    Main.overview.disconnectObject(this);
-    Shell.AppSystem.get_default().disconnectObject(this);
+    global.display.disconnectObject(this._uiSignals);
+    global.stage.disconnectObject(this._uiSignals);
   }
 
   _onOverviewShowing() {
