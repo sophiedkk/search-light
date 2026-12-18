@@ -44,14 +44,6 @@ import {
   gettext as _,
 } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-let GioUnix = null;
-try {
-  GioUnix = await import('gi://GioUnix');
-} catch (e) {
-  console.log('GioUnix not available on this GNOME version');
-}
-const DesktopAppInfo = GioUnix?.DesktopAppInfo || Gio.DesktopAppInfo;
-
 var SearchLight = GObject.registerClass(
   {},
   class SearchLight extends St.Widget {
@@ -177,7 +169,6 @@ export default class SearchLightExt extends Extension {
 
     Main.layoutManager.addChrome(this.mainContainer, {
       affectsStruts: false,
-      affectsInputRegion: true,
       trackFullscreen: false,
     });
 
@@ -226,10 +217,6 @@ export default class SearchLightExt extends Extension {
     }, 500);
 
     Main.overview.searchLight = this;
-
-    let appInfo = DesktopAppInfo.new_from_filename(
-      `${this.path}/apps/org.gnome.Calculator.desktop`
-    );
 
     let _providers = [];
 
@@ -588,22 +575,25 @@ export default class SearchLightExt extends Extension {
     {
       if (!this._bms) {
         let bms_ext = Main.extensionManager.lookup('blur-my-shell@aunetx');
-        if (bms_ext && bms_ext.stateObj) {
+        if (bms_ext && bms_ext.stateObj && bms_ext.metadata.version >= 70) {
           let obj = bms_ext.stateObj;
           if (obj._dash_to_dock_blur) {
             obj._dash_to_dock_blur.try_blur(this.mainContainer);
           }
+        } else {
+          this.blur_background = false;
         }
       }
 
       // blur my shell
-      let bms = this.mainContainer.get_children().find((child) => {
-        let name = child.get_name();
-        return name === 'bms-dash-backgroundgroup';
-      });
-
-      this._bms = bms;
-      this._updateBlurSize();
+      if (this.blur_background) {
+        let bms = this.mainContainer.get_children().find((child) => {
+          let name = child.get_name();
+          return name === 'bms-dash-backgroundgroup';
+        });
+        this._bms = bms;
+        this._updateBlurSize();
+      }
     }
   }
 
