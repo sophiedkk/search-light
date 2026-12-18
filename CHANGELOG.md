@@ -12,6 +12,7 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 - GNOME Shell no longer crashes when Search Light closes, for example when you open it right after login (upstream #82).
 - Turning Search Light off while it's open no longer breaks search in the Activities overview.
+- Search Light no longer opens on top of the Activities overview, because it now notices when the overview opens and closes.
 
 ## [42.1]
 
