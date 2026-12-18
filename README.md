@@ -18,6 +18,12 @@
 
 This is a Gnome Shell extension that takes the apps search widget out of Overview. Like the macOS spotlight, or Alfred.
 
+### About this fork
+
+This is a maintained fork of [icedman/search-light](https://github.com/icedman/search-light), which has had no commits since May 2026. It targets GNOME 51 and keeps the feature set of version 42 from extensions.gnome.org. See [CHANGELOG.md](CHANGELOG.md) for the fixes made here, and [Installation](#installation) to install it.
+
+The version number is 1042 because extensions.gnome.org never published that number, so its update server does not replace this build.
+
 ### Notice
 
 * Gnome 48 ready for testing
@@ -39,20 +45,18 @@ Blurred background feature requires **imagemagick** to be installed in the syste
 
 ### Installation
 
-Manual Installation: 
-- Clone this repo
+- Clone this fork
 ```bash
-$ git clone https://github.com/icedman/search-light
+$ git clone https://github.com/sophiedkk/search-light
 ```
-- Use the `Makefile` to build and install
-```bash 
+- Build and install the extension zip
+```bash
 $ cd search-light
-$ make
+$ make install-zip
 ```
+- Log out and back in.
 
-From Gnome Extensions Repository
-
-Visit [repository](https://extensions.gnome.org/extension/5489/search-light/)
+The version on [extensions.gnome.org](https://extensions.gnome.org/extension/5489/search-light/) is the upstream release and does not include the fixes in this fork.
 
 ### Keybinding
 
@@ -60,5 +64,7 @@ Ctrl+Cmd+Space (change at the preference page)
 Cmd - your Windows logo, or the command logo on mac. Linux also calls this the 'Super' key.
 
 ### Credits
+
+Search Light was created by [icedman](https://github.com/icedman/search-light).
 
 Blur-My-Shell for background blurring code.
