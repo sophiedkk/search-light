@@ -5,7 +5,7 @@
   "shell-version": [
     "48", "49", "50", "51", "52"
   ],
-  "url": "https://github.com/icedman/search-light",
+  "url": "https://github.com/sophiedkk/search-light",
   "schema-id": "org.gnome.shell.extensions.search-light",
   "gettext-domain": "search-light",
   "version": 1042,

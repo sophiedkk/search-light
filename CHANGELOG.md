@@ -1,3 +1,24 @@
+# Changelog
+
+This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). The release notes from before this fork are in the roadmap at the end.
+
+## [Unreleased]
+
+### Changed
+
+- The extension's website link points to this fork.
+
+## [42.1]
+
+### Changed
+
+- extensions.gnome.org updates no longer replace this build (version 1042).
+
+### Fixed
+
+- Copying a character or calculator result now closes Search Light, so Ctrl+V pastes without pressing Escape first (upstream #61, #152).
+- Search Light works on GNOME 51. The `affectsInputRegion` parameter that GNOME 51 rejects is removed (upstream #176).
+
 ## ROADMAP
 
 ## release 38
