@@ -19,6 +19,7 @@
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import Gio from 'gi://Gio';
@@ -408,6 +409,8 @@ export default class SearchLightExt extends Extension {
   show() {
     if (Main.overview.visible) return;
 
+    this._previousFocusWindow = global.display.focus_window;
+
     if (this._animSeq) {
       this._hiTimer.cancel(this._animSeq);
       this._animSeq = null;
@@ -486,6 +489,15 @@ export default class SearchLightExt extends Extension {
       global.compositor.enable_unredirect();
     }
     // this._hidePopups();
+  }
+
+  _closeAfterActivate() {
+    const win = this._previousFocusWindow;
+    this._previousFocusWindow = null;
+    this.hide();
+    global.stage.set_key_focus(null);
+    if (win && !win.minimized && win.get_workspace()?.active)
+      win.activate(global.get_current_time());
   }
 
   _isDraggingIcon() {
@@ -718,6 +730,12 @@ export default class SearchLightExt extends Extension {
       Main.overview._toggle = Main.overview.toggle;
     }
     Main.overview.toggle = () => {
+      // NOTE: SearchResult.activate() calls toggle() to close the overview. Results that
+      // open no window (Characters, Calculator) would otherwise leave us open with focus.
+      if (this._activatingResult) {
+        this._closeAfterActivate();
+        return;
+      }
       if (this._search && this._search.visible) {
         this._search._text.get_parent().grab_key_focus();
       }
@@ -729,6 +747,20 @@ export default class SearchLightExt extends Extension {
       this.mainContainer.opacity = 0;
       Main.overview._hide();
     };
+
+    if (!Search.SearchResult.prototype._slActivate) {
+      const proto = Search.SearchResult.prototype;
+      proto._slActivate = proto.activate;
+      const extension = this;
+      proto.activate = function () {
+        extension._activatingResult = true;
+        try {
+          this._slActivate();
+        } finally {
+          extension._activatingResult = false;
+        }
+      };
+    }
 
     this._queryDisplay();
 
@@ -818,6 +850,12 @@ export default class SearchLightExt extends Extension {
           this._searchResults._activateDefault;
         this._searchResults._activateDefault = null;
       }
+    }
+
+    const proto = Search.SearchResult.prototype;
+    if (proto._slActivate) {
+      proto.activate = proto._slActivate;
+      delete proto._slActivate;
     }
 
     if (Main.overview._toggle) {
