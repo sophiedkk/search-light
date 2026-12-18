@@ -137,8 +137,16 @@ export const Timer = class {
     }
 
     this._subscribers.forEach((s) => {
-      if (s.onUpdate) {
+      if (!s.onUpdate) {
+        return;
+      }
+      try {
         s.onUpdate(s, this._resolution);
+      } catch (e) {
+        // NOTE: a throw would escape the GLib callback and remove the source,
+        // stopping every subscriber. Drop only the broken one.
+        console.error(`timer ${this._name}: subscriber ${s._name} failed`, e);
+        this.unsubscribe(s);
       }
     });
 
