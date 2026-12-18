@@ -8,6 +8,11 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 - The extension's website link points to this fork.
 
+### Fixed
+
+- GNOME Shell no longer crashes when Search Light closes, for example when you open it right after login (upstream #82).
+- Turning Search Light off while it's open no longer breaks search in the Activities overview.
+
 ## [42.1]
 
 ### Changed

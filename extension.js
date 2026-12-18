@@ -237,6 +237,11 @@ export default class SearchLightExt extends Extension {
   }
 
   disable() {
+    this._remove_events();
+    this._cancelRelease();
+    this._release_ui();
+    this._restoreUnredirect();
+
     this._hiTimer?.shutdown();
     this._loTimer?.shutdown();
     this._hiTimer = null;
@@ -280,6 +285,7 @@ export default class SearchLightExt extends Extension {
       this._background = null;
     }
 
+    this.mainContainer.remove_all_transitions();
     Main.layoutManager.removeChrome(this.mainContainer);
     this.mainContainer = null;
   }
@@ -415,6 +421,8 @@ export default class SearchLightExt extends Extension {
       this._hiTimer.cancel(this._animSeq);
       this._animSeq = null;
     }
+    this._cancelRelease();
+    this.mainContainer.remove_all_transitions();
     this._acquire_ui();
 
     if (this._bgActor) {
@@ -425,7 +433,10 @@ export default class SearchLightExt extends Extension {
     this._updateCss();
     this._layout();
 
-    global.compositor.disable_unredirect();
+    if (!this._unredirectDisabled) {
+      global.compositor.disable_unredirect();
+      this._unredirectDisabled = true;
+    }
 
     this.mainContainer.show();
     this.container.show();
@@ -460,35 +471,80 @@ export default class SearchLightExt extends Extension {
   }
 
   hide() {
-    if (this._isDraggingIcon()) {
+    if (this._hiding || this._isDraggingIcon()) {
       return;
     }
+    this._hiding = true;
 
-    this._release_ui();
-    this._remove_events();
-
-    if (this._useAnimations) {
-      this.mainContainer.ease({
-        opacity: 0,
-        scale_x: 0.9,
-        scale_y: 0.9,
-        translation_x: (this.width * 0.1) / 2,
-        translation_y: (this.height * 0.1) / 2,
-        duration: this._animationSpeed,
-        mode: Clutter.AnimationMode.EASE_OUT,
-        onComplete: () => {
-          this._visible = false;
-          this.mainContainer.hide();
-          global.compositor.enable_unredirect();
-        },
-      });
-    } else {
-      this.mainContainer.opacity = 0;
+    try {
       this._visible = false;
-      this.mainContainer.hide();
-      global.compositor.enable_unredirect();
+      if (this._animSeq) {
+        this._hiTimer.cancel(this._animSeq);
+        this._animSeq = null;
+      }
+
+      // Disconnect first: dropping key focus below must not call hide() again.
+      this._remove_events();
+      let focus = global.stage.get_key_focus();
+      if (focus && this.container.contains(focus)) {
+        global.stage.set_key_focus(null);
+      }
+      if (this._entry || this._search) {
+        this._scheduleRelease();
+      }
+
+      if (this._useAnimations) {
+        this.mainContainer.ease({
+          opacity: 0,
+          scale_x: 0.9,
+          scale_y: 0.9,
+          translation_x: (this.width * 0.1) / 2,
+          translation_y: (this.height * 0.1) / 2,
+          duration: this._animationSpeed,
+          mode: Clutter.AnimationMode.EASE_OUT,
+          onComplete: () => {
+            if (!this._visible) {
+              this._finishHide();
+            }
+          },
+        });
+      } else {
+        this.mainContainer.opacity = 0;
+        this._finishHide();
+      }
+    } finally {
+      this._hiding = false;
     }
-    // this._hidePopups();
+  }
+
+  _finishHide() {
+    this.mainContainer.hide();
+    this._restoreUnredirect();
+  }
+
+  _restoreUnredirect() {
+    if (this._unredirectDisabled) {
+      global.compositor.enable_unredirect();
+      this._unredirectDisabled = false;
+    }
+  }
+
+  _scheduleRelease() {
+    if (this._releaseId) return;
+    // NOTE: reparenting actors from inside a key-focus or input handler can trip
+    // Clutter's map/unmap assertions and abort the shell (upstream #82, #164).
+    this._releaseId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      this._releaseId = 0;
+      this._release_ui();
+      return GLib.SOURCE_REMOVE;
+    });
+  }
+
+  _cancelRelease() {
+    if (this._releaseId) {
+      GLib.source_remove(this._releaseId);
+      this._releaseId = 0;
+    }
   }
 
   _closeAfterActivate() {
@@ -821,11 +877,12 @@ export default class SearchLightExt extends Extension {
 
   _release_ui() {
     if (this._entry) {
-      if (this._entry.get_parent()) {
-        this._entry.get_parent().remove_child(this._entry);
-      }
-      this._entryParent.add_child(this._entry);
+      const entry = this._entry;
       this._entry = null;
+      if (entry.get_parent()) {
+        entry.get_parent().remove_child(entry);
+      }
+      this._entryParent.add_child(entry);
     }
 
     if (this._search) {
@@ -962,7 +1019,7 @@ export default class SearchLightExt extends Extension {
         global.stage.set_key_focus(this._entry);
       }
     } else {
-      global.stage.set_key_focus(null);
+      this.hide();
     }
   }
 
